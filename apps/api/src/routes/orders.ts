@@ -3,6 +3,7 @@ import { Cart } from "../models/Cart.js";
 import { Product } from "../models/Product.js";
 import { Order } from "../models/Order.js";
 import { requireAuth } from "../middleware/auth.js";
+import { emitToAdmins } from "../socket.js";
 
 const router = Router();
 router.use(requireAuth);
@@ -43,6 +44,7 @@ router.post("/checkout", async (req, res) => {
   try {
     const order = await Order.create({ user: req.user!.id, items, total });
     await Cart.updateOne({ user: req.user!.id }, { $set: { items: [] } });
+    emitToAdmins("order:new", { id: order.id, total: order.total });
     res.status(201).json(order);
   } catch (err) {
     for (const r of reserved) {

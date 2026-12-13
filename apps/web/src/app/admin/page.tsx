@@ -4,6 +4,7 @@ import { useCallback, useEffect, useState, FormEvent } from "react";
 import Link from "next/link";
 import { API_URL, Product } from "@/lib/api";
 import { useAuth } from "@/lib/auth";
+import { io } from "socket.io-client";
 
 interface AdminOrder {
   _id: string;
@@ -47,7 +48,14 @@ export default function AdminPage() {
   useEffect(() => {
     if (token && user?.role === "admin") loadAll().catch(() => setError("Nuk u ngarkuan të dhënat"));
   }, [token, user, loadAll]);
-
+useEffect(() => {
+  if (!token || user?.role !== "admin") return;
+  const socket = io(API_URL, { auth: { token } });
+  socket.on("order:new", () => loadAll());
+  return () => {
+    socket.disconnect();
+  };
+}, [token, user, loadAll]);
   async function setStatus(id: string, status: string) {
     setError("");
     const res = await fetch(`${API_URL}/api/admin/orders/${id}/status`, {

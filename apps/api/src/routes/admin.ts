@@ -3,6 +3,7 @@ import { z } from "zod";
 import { Order } from "../models/Order.js";
 import { Product } from "../models/Product.js";
 import { requireAuth, requireRole } from "../middleware/auth.js";
+import { emitToUser } from "../socket.js";
 
 const router = Router();
 router.use(requireAuth, requireRole("admin"));
@@ -39,6 +40,7 @@ router.patch("/orders/:id/status", async (req, res) => {
 
   order.status = parsed.data.status;
   await order.save();
+  emitToUser(order.user.toString(), "order:status", { id: order.id, status: order.status });
   res.json(order);
 });
 
