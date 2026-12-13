@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
+import { useRouter } from "next/navigation";
 import Link from "next/link";
 import { API_URL, Product } from "@/lib/api";
 import { useAuth } from "@/lib/auth";
@@ -16,8 +17,10 @@ interface Cart {
 
 export default function CartPage() {
   const { token, loading } = useAuth();
+  const router = useRouter();
   const [cart, setCart] = useState<Cart | null>(null);
   const [error, setError] = useState("");
+  const [busy, setBusy] = useState(false);
 
   const request = useCallback(
     async (path: string, method = "GET", body?: object) => {
@@ -40,6 +43,27 @@ export default function CartPage() {
   useEffect(() => {
     if (token) request("");
   }, [token, request]);
+
+  async function checkout() {
+    setBusy(true);
+    setError("");
+    try {
+      const res = await fetch(`${API_URL}/api/orders/checkout`, {
+        method: "POST",
+        headers: { Authorization: `Bearer ${token}` },
+      });
+      const data = await res.json();
+      if (!res.ok) {
+        setError(data.error ?? "Gabim");
+        return;
+      }
+      router.push("/orders");
+    } catch {
+      setError("Nuk u lidh me serverin");
+    } finally {
+      setBusy(false);
+    }
+  }
 
   if (loading) return null;
   if (!token) {
@@ -78,6 +102,9 @@ export default function CartPage() {
             </div>
           ))}
           <h2 style={{ marginTop: 24 }}>Totali: {cart.total.toFixed(2)} €</h2>
+          <button onClick={checkout} disabled={busy}>
+            {busy ? "Duke porositur..." : "Porosit tani"}
+          </button>
         </>
       )}
     </main>
