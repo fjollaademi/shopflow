@@ -61,7 +61,7 @@ export default async function ProductsPage({ searchParams }: { searchParams: Sea
       <div style={{ display: "flex", gap: 16, marginTop: 24 }}>
         {page > 1 && <Link href={link(page - 1)}>← Pas</Link>}
         <span>Faqja {page} nga {data.pages || 1}</span>
-        {page < data.pages && <Link href={link(page + 1)}>Para →</Link>}
+        {page < data.pages && <Link href={link(page + 1)}>Pas →</Link>}
       </div>
     </main>
   );
