@@ -29,18 +29,32 @@ export default function RegisterPage() {
   }
 
   return (
-    <main style={{ maxWidth: 380, margin: "40px auto", padding: 24 }}>
-      <h1>Regjistrohu</h1>
-      <form onSubmit={onSubmit} style={{ display: "grid", gap: 12 }}>
-        <input placeholder="Emri" value={name} onChange={(e) => setName(e.target.value)} required minLength={2} />
-        <input type="email" placeholder="Email" value={email} onChange={(e) => setEmail(e.target.value)} required />
-        <input type="password" placeholder="Fjalëkalimi (min. 8 karaktere)" value={password} onChange={(e) => setPassword(e.target.value)} required minLength={8} />
-        {error && <p style={{ color: "tomato" }}>{error}</p>}
-        <button type="submit" disabled={busy}>{busy ? "Duke krijuar..." : "Krijo llogari"}</button>
-      </form>
-      <p style={{ marginTop: 16 }}>
-        Ke llogari? <Link href="/login">Hyr</Link>
-      </p>
+    <main className="container">
+      <div className="auth-card">
+        <h1>Krijo llogari</h1>
+        <p className="muted">Të duhen vetëm emri, emaili dhe një fjalëkalim.</p>
+        <form onSubmit={onSubmit}>
+          <div className="field">
+            <label htmlFor="name">Emri</label>
+            <input id="name" value={name} onChange={(e) => setName(e.target.value)} required minLength={2} />
+          </div>
+          <div className="field">
+            <label htmlFor="email">Email</label>
+            <input id="email" type="email" value={email} onChange={(e) => setEmail(e.target.value)} required />
+          </div>
+          <div className="field">
+            <label htmlFor="password">Fjalëkalimi (min. 8 karaktere)</label>
+            <input id="password" type="password" value={password} onChange={(e) => setPassword(e.target.value)} required minLength={8} />
+          </div>
+          {error && <p className="alert">{error}</p>}
+          <button type="submit" className="btn btn-primary btn-block btn-lg" disabled={busy}>
+            {busy ? "Duke krijuar..." : "Krijo llogari"}
+          </button>
+        </form>
+        <p className="muted" style={{ marginTop: 20, marginBottom: 0 }}>
+          Ke llogari? <Link href="/login">Hyr</Link>
+        </p>
+      </div>
     </main>
   );
 }

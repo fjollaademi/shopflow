@@ -21,7 +21,7 @@ interface Stats {
 }
 
 const STATUSES = ["pending", "paid", "shipped", "cancelled"];
-const box = { border: "1px solid #333", borderRadius: 8, padding: 16, marginBottom: 24 } as const;
+const box = { border: "1px solid #e3e6ec", borderRadius: 8, padding: 16, marginBottom: 24 } as const;
 
 export default function AdminPage() {
   const { user, token, loading } = useAuth();
@@ -100,7 +100,7 @@ useEffect(() => {
     return (
       <main style={{ maxWidth: 900, margin: "0 auto", padding: 24 }}>
         <p>Kjo faqe është vetëm për adminin. <Link href="/login">Hyr</Link></p>
-        <p style={{ color: "#999" }}>Nëse je bërë admin te Atlas, dil dhe hyr përsëri.</p>
+        <p style={{ color: "#5d6678" }}>Nëse je bërë admin te Atlas, dil dhe hyr përsëri.</p>
       </main>
     );
   }
@@ -119,7 +119,7 @@ useEffect(() => {
             <div>
               <h3>Të ardhurat për ditë</h3>
               {stats.revenueByDay.length === 0 ? (
-                <p style={{ color: "#999" }}>Asnjë porosi e paguar ende.</p>
+                <p style={{ color: "#5d6678" }}>Asnjë porosi e paguar ende.</p>
               ) : (
                 stats.revenueByDay.map((d) => (
                   <div key={d._id}>{d._id}: <strong>{d.revenue.toFixed(2)} €</strong> ({d.orders})</div>
@@ -135,7 +135,7 @@ useEffect(() => {
             <div>
               <h3>Stok i ulët (≤ 5)</h3>
               {stats.lowStock.length === 0 ? (
-                <p style={{ color: "#999" }}>Asnjë.</p>
+                <p style={{ color: "#5d6678" }}>Asnjë.</p>
               ) : (
                 stats.lowStock.map((p) => <div key={p._id}>{p.title}: {p.stock}</div>)
               )}
@@ -148,10 +148,10 @@ useEffect(() => {
         <h2>Porositë</h2>
         {orders.length === 0 && <p>Asnjë porosi.</p>}
         {orders.map((o) => (
-          <div key={o._id} style={{ display: "flex", justifyContent: "space-between", gap: 16, borderBottom: "1px solid #333", padding: "10px 0" }}>
+          <div key={o._id} style={{ display: "flex", justifyContent: "space-between", gap: 16, borderBottom: "1px solid #e3e6ec", padding: "10px 0" }}>
             <div>
               <strong>{o.user?.name ?? "?"}</strong> ({o.user?.email})
-              <div style={{ color: "#999" }}>
+              <div style={{ color: "#5d6678" }}>
                 {new Date(o.createdAt).toLocaleString("sq-AL")} · {o.items.map((i) => `${i.title} ×${i.qty}`).join(", ")}
               </div>
             </div>
@@ -180,7 +180,7 @@ useEffect(() => {
           <button type="submit">Shto</button>
         </form>
         {products.map((p) => (
-          <div key={p._id} style={{ display: "flex", justifyContent: "space-between", padding: "6px 0", borderBottom: "1px solid #333" }}>
+          <div key={p._id} style={{ display: "flex", justifyContent: "space-between", padding: "6px 0", borderBottom: "1px solid #e3e6ec" }}>
             <span>{p.title} · {p.category} · {p.price.toFixed(2)} € · stok {p.stock}</span>
             <button onClick={() => removeProduct(p._id)}>Fshi</button>
           </div>

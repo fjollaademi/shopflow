@@ -5,6 +5,7 @@ import Link from "next/link";
 import { io } from "socket.io-client";
 import { API_URL } from "@/lib/api";
 import { useAuth } from "@/lib/auth";
+import { STATUS_BADGE, STATUS_LABELS } from "@/lib/ui";
 
 interface Order {
   _id: string;
@@ -13,13 +14,6 @@ interface Order {
   createdAt: string;
   items: { title: string; qty: number; priceAtPurchase: number }[];
 }
-
-const LABELS: Record<string, string> = {
-  pending: "Në pritje",
-  paid: "Paguar",
-  shipped: "Dërguar",
-  cancelled: "Anuluar",
-};
 
 export default function OrdersPage() {
   const { token, loading } = useAuth();
@@ -47,32 +41,41 @@ export default function OrdersPage() {
   if (loading) return null;
   if (!token) {
     return (
-      <main style={{ maxWidth: 720, margin: "0 auto", padding: 24 }}>
-        <p>Duhet të hysh. <Link href="/login">Hyr</Link></p>
+      <main className="container container-narrow">
+        <div className="empty">
+          <h3>Hyr për të parë porositë</h3>
+          <Link href="/login" className="btn btn-primary">Hyr</Link>
+        </div>
       </main>
     );
   }
 
   return (
-    <main style={{ maxWidth: 720, margin: "0 auto", padding: 24 }}>
+    <main className="container container-narrow">
       <h1>Porositë e mia</h1>
-      <p style={{ color: live ? "limegreen" : "#999" }}>{live ? "● Live" : "○ Pa lidhje live"}</p>
+      <div className={`live${live ? " on" : ""}`}>
+        <span className="live-dot" />
+        {live ? "Statuset përditësohen live" : "Pa lidhje live"}
+      </div>
       {!orders ? (
-        <p>Duke ngarkuar...</p>
+        <p className="muted">Duke ngarkuar...</p>
       ) : orders.length === 0 ? (
-        <p>Nuk ke porosi ende.</p>
+        <div className="empty">
+          <h3>Nuk ke porosi ende</h3>
+          <Link href="/products" className="btn btn-primary">Shiko produktet</Link>
+        </div>
       ) : (
         orders.map((o) => (
-          <div key={o._id} style={{ border: "1px solid #333", borderRadius: 8, padding: 16, marginBottom: 16 }}>
-            <div style={{ display: "flex", justifyContent: "space-between", gap: 16 }}>
+          <div key={o._id} className="order-card">
+            <div className="order-head">
               <strong>{new Date(o.createdAt).toLocaleString("sq-AL")}</strong>
-              <span>{LABELS[o.status] ?? o.status}</span>
+              <span className={`badge ${STATUS_BADGE[o.status] ?? "badge-brand"}`}>
+                {STATUS_LABELS[o.status] ?? o.status}
+              </span>
             </div>
-            <ul>
+            <ul className="order-items">
               {o.items.map((i, idx) => (
-                <li key={idx}>
-                  {i.title} × {i.qty} ({i.priceAtPurchase.toFixed(2)} €)
-                </li>
+                <li key={idx}>{i.title} × {i.qty} ({i.priceAtPurchase.toFixed(2)} €)</li>
               ))}
             </ul>
             <strong>Totali: {o.total.toFixed(2)} €</strong>

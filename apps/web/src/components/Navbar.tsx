@@ -1,40 +1,46 @@
 "use client";
 
 import Link from "next/link";
+import { usePathname } from "next/navigation";
 import { useAuth } from "@/lib/auth";
 
 export default function Navbar() {
   const { user, loading, logout } = useAuth();
+  const path = usePathname();
+
+  const item = (href: string, label: string) => (
+    <Link href={href} className={`nav-link${path.startsWith(href) ? " active" : ""}`}>
+      {label}
+    </Link>
+  );
 
   return (
-    <nav
-      style={{
-        display: "flex",
-        justifyContent: "space-between",
-        alignItems: "center",
-        padding: "12px 24px",
-        borderBottom: "1px solid #333",
-      }}
-    >
-      <Link href="/products" style={{ fontWeight: 700, textDecoration: "none", color: "inherit" }}>
-        ShopFlow
-      </Link>
-      <div style={{ display: "flex", gap: 16, alignItems: "center" }}>
-        {loading ? null : user ? (
-          <>
-            {user.role === "admin" && <Link href="/admin">Admin</Link>}
-            <Link href="/orders">Porositë</Link>
-            <Link href="/cart">Shporta</Link>
-            <span>Përshëndetje, {user.name}</span>
-            <button onClick={logout}>Dil</button>
-          </>
-        ) : (
-          <>
-            <Link href="/login">Hyr</Link>
-            <Link href="/register">Regjistrohu</Link>
-          </>
-        )}
+    <header className="navbar">
+      <div className="navbar-inner">
+        <Link href="/products" className="brand">
+          <span className="brand-mark">S</span>
+          ShopFlow
+        </Link>
+        <nav className="nav-links">
+          {item("/products", "Produktet")}
+          {loading ? null : user ? (
+            <>
+              {user.role === "admin" && item("/admin", "Admin")}
+              {item("/orders", "Porositë")}
+              {item("/cart", "Shporta")}
+              <span className="avatar" title={user.email}>
+                {user.name.charAt(0).toUpperCase()}
+              </span>
+              <button className="btn btn-ghost" onClick={logout}>Dil</button>
+            </>
+          ) : (
+            <>
+              <Link href="/login" className="nav-link">Hyr</Link>
+              <Link href="/register" className="btn btn-primary">Regjistrohu</Link>
+            </>
+          )}
+        </nav>
       </div>
-    </nav>
+    </header>
   );
 }

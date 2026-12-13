@@ -28,17 +28,28 @@ export default function LoginPage() {
   }
 
   return (
-    <main style={{ maxWidth: 380, margin: "40px auto", padding: 24 }}>
-      <h1>Hyr</h1>
-      <form onSubmit={onSubmit} style={{ display: "grid", gap: 12 }}>
-        <input type="email" placeholder="Email" value={email} onChange={(e) => setEmail(e.target.value)} required />
-        <input type="password" placeholder="Fjalëkalimi" value={password} onChange={(e) => setPassword(e.target.value)} required />
-        {error && <p style={{ color: "tomato" }}>{error}</p>}
-        <button type="submit" disabled={busy}>{busy ? "Duke hyrë..." : "Hyr"}</button>
-      </form>
-      <p style={{ marginTop: 16 }}>
-        Nuk ke llogari? <Link href="/register">Regjistrohu</Link>
-      </p>
+    <main className="container">
+      <div className="auth-card">
+        <h1>Hyr</h1>
+        <p className="muted">Hyr për të parë shportën dhe porositë e tua.</p>
+        <form onSubmit={onSubmit}>
+          <div className="field">
+            <label htmlFor="email">Email</label>
+            <input id="email" type="email" value={email} onChange={(e) => setEmail(e.target.value)} required />
+          </div>
+          <div className="field">
+            <label htmlFor="password">Fjalëkalimi</label>
+            <input id="password" type="password" value={password} onChange={(e) => setPassword(e.target.value)} required />
+          </div>
+          {error && <p className="alert">{error}</p>}
+          <button type="submit" className="btn btn-primary btn-block btn-lg" disabled={busy}>
+            {busy ? "Duke hyrë..." : "Hyr"}
+          </button>
+        </form>
+        <p className="muted" style={{ marginTop: 20, marginBottom: 0 }}>
+          Nuk ke llogari? <Link href="/register">Regjistrohu</Link>
+        </p>
+      </div>
     </main>
   );
 }

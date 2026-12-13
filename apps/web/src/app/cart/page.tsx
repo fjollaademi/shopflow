@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import Link from "next/link";
 import { API_URL, Product } from "@/lib/api";
 import { useAuth } from "@/lib/auth";
+import { toneClass } from "@/lib/ui";
 
 interface CartItem {
   product: Product;
@@ -68,44 +69,57 @@ export default function CartPage() {
   if (loading) return null;
   if (!token) {
     return (
-      <main style={{ maxWidth: 720, margin: "0 auto", padding: 24 }}>
-        <p>Duhet të hysh për të parë shportën. <Link href="/login">Hyr</Link></p>
+      <main className="container container-narrow">
+        <div className="empty">
+          <h3>Hyr për të parë shportën</h3>
+          <Link href="/login" className="btn btn-primary">Hyr</Link>
+        </div>
       </main>
     );
   }
 
   return (
-    <main style={{ maxWidth: 720, margin: "0 auto", padding: 24 }}>
+    <main className="container">
       <h1>Shporta</h1>
-      {error && <p style={{ color: "tomato" }}>{error}</p>}
+      {error && <p className="alert">{error}</p>}
       {!cart ? (
-        <p>Duke ngarkuar...</p>
+        <p className="muted">Duke ngarkuar...</p>
       ) : cart.items.length === 0 ? (
-        <p>Shporta është bosh. <Link href="/products">Shiko produktet</Link></p>
+        <div className="empty">
+          <h3>Shporta është bosh</h3>
+          <p className="muted">Shto një produkt për të filluar.</p>
+          <Link href="/products" className="btn btn-primary">Shiko produktet</Link>
+        </div>
       ) : (
-        <>
-          {cart.items.map(({ product, qty }) => (
-            <div
-              key={product._id}
-              style={{ display: "flex", justifyContent: "space-between", alignItems: "center", borderBottom: "1px solid #333", padding: "12px 0" }}
-            >
-              <div>
-                <strong>{product.title}</strong>
-                <div>{product.price.toFixed(2)} €</div>
+        <div className="cart-layout">
+          <div className="panel">
+            {cart.items.map(({ product, qty }) => (
+              <div key={product._id} className="cart-row">
+                <div className={`thumb thumb-sm ${toneClass(product.category)}`}>{product.title.charAt(0)}</div>
+                <div className="cart-info">
+                  <strong>{product.title}</strong>
+                  <span className="muted">{product.price.toFixed(2)} €</span>
+                </div>
+                <div className="qty">
+                  <button disabled={qty <= 1} onClick={() => request(`/items/${product._id}`, "PATCH", { qty: qty - 1 })} aria-label="Zvogëlo sasinë">−</button>
+                  <span>{qty}</span>
+                  <button onClick={() => request(`/items/${product._id}`, "PATCH", { qty: qty + 1 })} aria-label="Rrit sasinë">+</button>
+                </div>
+                <button className="btn btn-ghost" onClick={() => request(`/items/${product._id}`, "DELETE")}>Hiq</button>
               </div>
-              <div style={{ display: "flex", gap: 8, alignItems: "center" }}>
-                <button disabled={qty <= 1} onClick={() => request(`/items/${product._id}`, "PATCH", { qty: qty - 1 })}>−</button>
-                <span>{qty}</span>
-                <button onClick={() => request(`/items/${product._id}`, "PATCH", { qty: qty + 1 })}>+</button>
-                <button onClick={() => request(`/items/${product._id}`, "DELETE")}>Hiq</button>
-              </div>
+            ))}
+          </div>
+          <aside className="panel summary">
+            <h2>Përmbledhja</h2>
+            <div className="summary-line">
+              <span>Totali</span>
+              <strong>{cart.total.toFixed(2)} €</strong>
             </div>
-          ))}
-          <h2 style={{ marginTop: 24 }}>Totali: {cart.total.toFixed(2)} €</h2>
-          <button onClick={checkout} disabled={busy}>
-            {busy ? "Duke porositur..." : "Porosit tani"}
-          </button>
-        </>
+            <button className="btn btn-primary btn-block btn-lg" onClick={checkout} disabled={busy}>
+              {busy ? "Duke porositur..." : "Porosit tani"}
+            </button>
+          </aside>
+        </div>
       )}
     </main>
   );
