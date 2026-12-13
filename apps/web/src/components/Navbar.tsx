@@ -22,11 +22,12 @@ export default function Navbar() {
       <div style={{ display: "flex", gap: 16, alignItems: "center" }}>
         {loading ? null : user ? (
           <>
-          <Link href="/orders">Porositë</Link>
-  <Link href="/cart">Shporta</Link>
-  <span>Përshëndetje, {user.name}</span>
-  <button onClick={logout}>Dil</button>
-</>
+            {user.role === "admin" && <Link href="/admin">Admin</Link>}
+            <Link href="/orders">Porositë</Link>
+            <Link href="/cart">Shporta</Link>
+            <span>Përshëndetje, {user.name}</span>
+            <button onClick={logout}>Dil</button>
+          </>
         ) : (
           <>
             <Link href="/login">Hyr</Link>
