@@ -1,13 +1,13 @@
 export function toneClass(category: string) {
-  const known = ["elektronike", "kompjutera", "veshje"];
+  const known = ["electronics", "computers", "fashion"];
   return known.includes(category) ? `tone-${category}` : "tone-default";
 }
 
 export const STATUS_LABELS: Record<string, string> = {
-  pending: "Në pritje",
-  paid: "Paguar",
-  shipped: "Dërguar",
-  cancelled: "Anuluar",
+  pending: "Pending",
+  paid: "Paid",
+  shipped: "Shipped",
+  cancelled: "Cancelled",
 };
 
 export const STATUS_BADGE: Record<string, string> = {

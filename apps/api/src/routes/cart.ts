@@ -28,12 +28,12 @@ const addSchema = z.object({
 router.post("/items", async (req, res) => {
   const parsed = addSchema.safeParse(req.body);
   if (!parsed.success || !isId(parsed.data.productId)) {
-    return res.status(400).json({ error: "Të dhëna të pavlefshme" });
+    return res.status(400).json({ error: "Invalid details" });
   }
   const { productId, qty } = parsed.data;
 
   const product = await Product.findById(productId);
-  if (!product) return res.status(404).json({ error: "Produkti nuk u gjet" });
+  if (!product) return res.status(404).json({ error: "Product not found" });
 
   let cart = await Cart.findOne({ user: req.user!.id });
   if (!cart) cart = new Cart({ user: req.user!.id, items: [] });
@@ -41,7 +41,7 @@ router.post("/items", async (req, res) => {
   const existing = cart.items.find((i) => i.product.toString() === productId);
   const newQty = (existing?.qty ?? 0) + qty;
   if (newQty > product.stock) {
-    return res.status(400).json({ error: "Nuk ka stok të mjaftueshëm" });
+    return res.status(400).json({ error: "Not enough stock" });
   }
 
   if (existing) existing.qty = newQty;
@@ -55,18 +55,18 @@ router.patch("/items/:productId", async (req, res) => {
   const { productId } = req.params;
   const parsed = z.object({ qty: z.number().int().min(1) }).safeParse(req.body);
   if (!parsed.success || !isId(productId)) {
-    return res.status(400).json({ error: "Të dhëna të pavlefshme" });
+    return res.status(400).json({ error: "Invalid details" });
   }
 
   const product = await Product.findById(productId);
-  if (!product) return res.status(404).json({ error: "Produkti nuk u gjet" });
+  if (!product) return res.status(404).json({ error: "Product not found" });
   if (parsed.data.qty > product.stock) {
-    return res.status(400).json({ error: "Nuk ka stok të mjaftueshëm" });
+    return res.status(400).json({ error: "Not enough stock" });
   }
 
   const cart = await Cart.findOne({ user: req.user!.id });
   const item = cart?.items.find((i) => i.product.toString() === productId);
-  if (!cart || !item) return res.status(404).json({ error: "Nuk është në shportë" });
+  if (!cart || !item) return res.status(404).json({ error: "Not in cart" });
 
   item.qty = parsed.data.qty;
   await cart.save();
@@ -75,7 +75,7 @@ router.patch("/items/:productId", async (req, res) => {
 
 router.delete("/items/:productId", async (req, res) => {
   const { productId } = req.params;
-  if (!isId(productId)) return res.status(400).json({ error: "ID e pavlefshme" });
+  if (!isId(productId)) return res.status(400).json({ error: "Invalid ID" });
   await Cart.updateOne({ user: req.user!.id }, { $pull: { items: { product: productId } } });
   await sendCart(req.user!.id, res);
 });

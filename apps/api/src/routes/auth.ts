@@ -31,7 +31,7 @@ router.post("/register", async (req, res) => {
 
   const exists = await User.findOne({ email });
   if (exists) {
-    return res.status(409).json({ error: "Ky email ekziston tashmë" });
+    return res.status(409).json({ error: "This email is already registered" });
   }
 
   const passwordHash = await bcrypt.hash(password, 12);
@@ -46,14 +46,14 @@ router.post("/register", async (req, res) => {
 router.post("/login", async (req, res) => {
   const parsed = loginSchema.safeParse(req.body);
   if (!parsed.success) {
-    return res.status(400).json({ error: "Të dhëna të pavlefshme" });
+    return res.status(400).json({ error: "Invalid details" });
   }
   const { email, password } = parsed.data;
 
   const user = await User.findOne({ email });
   const ok = user && (await bcrypt.compare(password, user.passwordHash));
   if (!user || !ok) {
-    return res.status(401).json({ error: "Email ose fjalëkalim i gabuar" });
+    return res.status(401).json({ error: "Wrong email or password" });
   }
 
   res.json({
@@ -64,7 +64,7 @@ router.post("/login", async (req, res) => {
 
 router.get("/me", requireAuth, async (req, res) => {
   const user = await User.findById(req.user!.id).select("-passwordHash");
-  if (!user) return res.status(404).json({ error: "Përdoruesi nuk u gjet" });
+  if (!user) return res.status(404).json({ error: "User not found" });
   res.json({ user });
 });
 

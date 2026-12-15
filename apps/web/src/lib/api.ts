@@ -23,13 +23,13 @@ export async function getProducts(params: Record<string, string | undefined>): P
     if (v) qs.set(k, v);
   }
   const res = await fetch(`${API_URL}/api/products?${qs}`, { cache: "no-store" });
-  if (!res.ok) throw new Error("Nuk u ngarkuan produktet");
+  if (!res.ok) throw new Error("Could not load products");
   return res.json();
 }
 
 export async function getProduct(id: string): Promise<Product | null> {
   const res = await fetch(`${API_URL}/api/products/${id}`, { cache: "no-store" });
   if (res.status === 404 || res.status === 400) return null;
-  if (!res.ok) throw new Error("Nuk u ngarkua produkti");
+  if (!res.ok) throw new Error("Could not load product");
   return res.json();
 }

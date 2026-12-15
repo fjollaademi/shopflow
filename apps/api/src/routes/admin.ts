@@ -23,12 +23,12 @@ const statusSchema = z.object({
 router.patch("/orders/:id/status", async (req, res) => {
   const parsed = statusSchema.safeParse(req.body);
   if (!parsed.success || !/^[a-f\d]{24}$/i.test(req.params.id)) {
-    return res.status(400).json({ error: "Të dhëna të pavlefshme" });
+    return res.status(400).json({ error: "Invalid details" });
   }
   const order = await Order.findById(req.params.id);
-  if (!order) return res.status(404).json({ error: "Porosia nuk u gjet" });
+  if (!order) return res.status(404).json({ error: "Order not found" });
   if (order.status === "cancelled") {
-    return res.status(409).json({ error: "Porosia e anuluar nuk ndryshohet" });
+    return res.status(409).json({ error: "A cancelled order can't be changed" });
   }
 
   // Anulim: stoku kthehet

@@ -12,7 +12,7 @@ router.post("/checkout", async (req, res) => {
   const cart = await Cart.findOne({ user: req.user!.id }).populate("items.product");
   const cartItems = ((cart?.items ?? []) as any[]).filter((i) => i.product);
   if (cartItems.length === 0) {
-    return res.status(400).json({ error: "Shporta është bosh" });
+    return res.status(400).json({ error: "Your cart is empty" });
   }
 
   // Zbritje atomike: vetëm nëse stock >= qty. Nëse dështon diçka, kthejmë mbrapsht.
@@ -28,7 +28,7 @@ router.post("/checkout", async (req, res) => {
       }
       return res
         .status(409)
-        .json({ error: `Nuk ka stok të mjaftueshëm për "${item.product.title}"` });
+        .json({ error: `Not enough stock for "${item.product.title}"` });
     }
     reserved.push({ id: item.product._id.toString(), qty: item.qty });
   }
@@ -50,7 +50,7 @@ router.post("/checkout", async (req, res) => {
     for (const r of reserved) {
       await Product.updateOne({ _id: r.id }, { $inc: { stock: r.qty } });
     }
-    res.status(500).json({ error: "Porosia nuk u krijua" });
+    res.status(500).json({ error: "The order could not be created" });
   }
 });
 

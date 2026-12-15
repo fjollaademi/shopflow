@@ -2,9 +2,11 @@
 
 import { useCallback, useEffect, useState, FormEvent } from "react";
 import Link from "next/link";
+import { io } from "socket.io-client";
 import { API_URL, Product } from "@/lib/api";
 import { useAuth } from "@/lib/auth";
-import { io } from "socket.io-client";
+import ProductThumb from "@/components/ProductThumb";
+import { STATUS_BADGE, STATUS_LABELS } from "@/lib/ui";
 
 interface AdminOrder {
   _id: string;
@@ -21,7 +23,7 @@ interface Stats {
 }
 
 const STATUSES = ["pending", "paid", "shipped", "cancelled"];
-const box = { border: "1px solid #e3e6ec", borderRadius: 8, padding: 16, marginBottom: 24 } as const;
+const EMPTY_FORM = { title: "", description: "", price: "", stock: "", category: "", image: "" };
 
 export default function AdminPage() {
   const { user, token, loading } = useAuth();
@@ -29,7 +31,7 @@ export default function AdminPage() {
   const [orders, setOrders] = useState<AdminOrder[]>([]);
   const [products, setProducts] = useState<Product[]>([]);
   const [error, setError] = useState("");
-  const [form, setForm] = useState({ title: "", description: "", price: "", stock: "", category: "" });
+  const [form, setForm] = useState(EMPTY_FORM);
 
   const headers = { "Content-Type": "application/json", Authorization: `Bearer ${token}` };
 
@@ -46,16 +48,18 @@ export default function AdminPage() {
   }, [token]);
 
   useEffect(() => {
-    if (token && user?.role === "admin") loadAll().catch(() => setError("Nuk u ngarkuan të dhënat"));
+    if (token && user?.role === "admin") loadAll().catch(() => setError("Could not load data"));
   }, [token, user, loadAll]);
-useEffect(() => {
-  if (!token || user?.role !== "admin") return;
-  const socket = io(API_URL, { auth: { token } });
-  socket.on("order:new", () => loadAll());
-  return () => {
-    socket.disconnect();
-  };
-}, [token, user, loadAll]);
+
+  useEffect(() => {
+    if (!token || user?.role !== "admin") return;
+    const socket = io(API_URL, { auth: { token } });
+    socket.on("order:new", () => loadAll());
+    return () => {
+      socket.disconnect();
+    };
+  }, [token, user, loadAll]);
+
   async function setStatus(id: string, status: string) {
     setError("");
     const res = await fetch(`${API_URL}/api/admin/orders/${id}/status`, {
@@ -63,7 +67,18 @@ useEffect(() => {
       headers,
       body: JSON.stringify({ status }),
     });
-    if (!res.ok) setError((await res.json()).error ?? "Gabim");
+    if (!res.ok) setError((await res.json()).error ?? "Error");
+    loadAll();
+  }
+
+  async function updateProduct(id: string, patch: object) {
+    setError("");
+    const res = await fetch(`${API_URL}/api/products/${id}`, {
+      method: "PUT",
+      headers,
+      body: JSON.stringify(patch),
+    });
+    if (!res.ok) setError("Change was not saved (check the values)");
     loadAll();
   }
 
@@ -79,18 +94,19 @@ useEffect(() => {
         price: Number(form.price),
         stock: Number(form.stock),
         category: form.category,
+        images: form.image ? [form.image] : [],
       }),
     });
     if (!res.ok) {
-      setError("Produkti nuk u shtua (kontrollo fushat)");
+      setError("Product was not added (check the fields)");
       return;
     }
-    setForm({ title: "", description: "", price: "", stock: "", category: "" });
+    setForm(EMPTY_FORM);
     loadAll();
   }
 
   async function removeProduct(id: string) {
-    if (!confirm("Të fshihet produkti?")) return;
+    if (!confirm("Delete this product?")) return;
     await fetch(`${API_URL}/api/products/${id}`, { method: "DELETE", headers });
     loadAll();
   }
@@ -98,93 +114,211 @@ useEffect(() => {
   if (loading) return null;
   if (!user || user.role !== "admin") {
     return (
-      <main style={{ maxWidth: 900, margin: "0 auto", padding: 24 }}>
-        <p>Kjo faqe është vetëm për adminin. <Link href="/login">Hyr</Link></p>
-        <p style={{ color: "#5d6678" }}>Nëse je bërë admin te Atlas, dil dhe hyr përsëri.</p>
+      <main className="container container-narrow">
+        <div className="empty">
+          <h3>This page is for admins only</h3>
+          <p className="muted">If you were just made an admin, log out and log in again.</p>
+          <Link href="/login" className="btn btn-primary">Log in</Link>
+        </div>
       </main>
     );
   }
 
-  return (
-    <main style={{ maxWidth: 900, margin: "0 auto", padding: 24 }}>
-      <h1>Paneli i adminit</h1>
-      {error && <p style={{ color: "tomato" }}>{error}</p>}
+  const days = stats ? [...stats.revenueByDay].reverse() : [];
+  const maxRevenue = Math.max(1, ...days.map((d) => d.revenue));
+  const maxQty = Math.max(1, ...(stats?.topProducts.map((p) => p.qty) ?? [1]));
+  const totalRevenue = days.reduce((s, d) => s + d.revenue, 0);
+  const pending = orders.filter((o) => o.status === "pending").length;
 
-      <section style={box}>
-        <h2>Statistika</h2>
-        {!stats ? (
-          <p>Duke ngarkuar...</p>
-        ) : (
-          <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(240px, 1fr))", gap: 16 }}>
-            <div>
-              <h3>Të ardhurat për ditë</h3>
-              {stats.revenueByDay.length === 0 ? (
-                <p style={{ color: "#5d6678" }}>Asnjë porosi e paguar ende.</p>
-              ) : (
-                stats.revenueByDay.map((d) => (
-                  <div key={d._id}>{d._id}: <strong>{d.revenue.toFixed(2)} €</strong> ({d.orders})</div>
-                ))
-              )}
-            </div>
-            <div>
-              <h3>Më të shiturat</h3>
-              {stats.topProducts.map((p) => (
-                <div key={p._id}>{p._id}: {p.qty} copë</div>
+  return (
+    <main className="container">
+      <h1>Admin dashboard</h1>
+      {error && <p className="alert">{error}</p>}
+
+      <div className="stats">
+        <div className="stat">
+          <p className="muted small">Revenue (14 days)</p>
+          <p className="stat-value">{totalRevenue.toFixed(2)} €</p>
+        </div>
+        <div className="stat">
+          <p className="muted small">Total orders</p>
+          <p className="stat-value">{orders.length}</p>
+        </div>
+        <div className="stat">
+          <p className="muted small">Pending</p>
+          <p className="stat-value">{pending}</p>
+        </div>
+        <div className="stat">
+          <p className="muted small">Low stock</p>
+          <p className="stat-value">{stats?.lowStock.length ?? 0}</p>
+        </div>
+      </div>
+
+      <div className="admin-grid">
+        <section className="card">
+          <h2>Revenue per day</h2>
+          {days.length === 0 ? (
+            <p className="muted">No paid orders yet. Set an order's status to "Paid".</p>
+          ) : (
+            <div className="bars">
+              {days.map((d) => (
+                <div key={d._id} className="bar-col" title={`${d._id}: ${d.revenue.toFixed(2)} €`}>
+                  <span className="bar-label">{Math.round(d.revenue)}€</span>
+                  <div className="bar" style={{ height: `${(d.revenue / maxRevenue) * 100}%` }} />
+                  <span className="bar-label">{d._id.slice(5)}</span>
+                </div>
               ))}
             </div>
-            <div>
-              <h3>Stok i ulët (≤ 5)</h3>
-              {stats.lowStock.length === 0 ? (
-                <p style={{ color: "#5d6678" }}>Asnjë.</p>
-              ) : (
-                stats.lowStock.map((p) => <div key={p._id}>{p.title}: {p.stock}</div>)
-              )}
+          )}
+        </section>
+        <section className="card">
+          <h2>Best sellers</h2>
+          {!stats || stats.topProducts.length === 0 ? (
+            <p className="muted">No sales yet.</p>
+          ) : (
+            <div className="rank">
+              {stats.topProducts.map((p) => (
+                <div key={p._id} className="rank-row">
+                  <div className="rank-top">
+                    <span>{p._id}</span>
+                    <strong>{p.qty} sold</strong>
+                  </div>
+                  <div className="rank-track">
+                    <div className="rank-fill" style={{ width: `${(p.qty / maxQty) * 100}%` }} />
+                  </div>
+                </div>
+              ))}
             </div>
+          )}
+        </section>
+      </div>
+
+      <section className="card">
+        <h2>Orders</h2>
+        {orders.length === 0 ? (
+          <p className="muted">No orders.</p>
+        ) : (
+          <div className="table-wrap">
+            <table className="table">
+              <thead>
+                <tr>
+                  <th>Customer</th>
+                  <th>Items</th>
+                  <th>Date</th>
+                  <th>Total</th>
+                  <th>Status</th>
+                </tr>
+              </thead>
+              <tbody>
+                {orders.map((o) => (
+                  <tr key={o._id}>
+                    <td>
+                      <strong>{o.user?.name ?? "?"}</strong>
+                      <div className="muted small">{o.user?.email}</div>
+                    </td>
+                    <td className="muted">{o.items.map((i) => `${i.title} ×${i.qty}`).join(", ")}</td>
+                    <td className="muted small">{new Date(o.createdAt).toLocaleString("en-GB")}</td>
+                    <td><strong>{o.total.toFixed(2)} €</strong></td>
+                    <td>
+                      <div style={{ display: "grid", gap: 6, justifyItems: "start" }}>
+                        <span className={`badge ${STATUS_BADGE[o.status] ?? "badge-brand"}`}>
+                          {STATUS_LABELS[o.status] ?? o.status}
+                        </span>
+                        <select
+                          value={o.status}
+                          disabled={o.status === "cancelled"}
+                          onChange={(e) => setStatus(o._id, e.target.value)}
+                          aria-label="Change status"
+                        >
+                          {STATUSES.map((s) => (
+                            <option key={s} value={s}>{STATUS_LABELS[s]}</option>
+                          ))}
+                        </select>
+                      </div>
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
           </div>
         )}
       </section>
 
-      <section style={box}>
-        <h2>Porositë</h2>
-        {orders.length === 0 && <p>Asnjë porosi.</p>}
-        {orders.map((o) => (
-          <div key={o._id} style={{ display: "flex", justifyContent: "space-between", gap: 16, borderBottom: "1px solid #e3e6ec", padding: "10px 0" }}>
-            <div>
-              <strong>{o.user?.name ?? "?"}</strong> ({o.user?.email})
-              <div style={{ color: "#5d6678" }}>
-                {new Date(o.createdAt).toLocaleString("sq-AL")} · {o.items.map((i) => `${i.title} ×${i.qty}`).join(", ")}
-              </div>
-            </div>
-            <div style={{ display: "flex", gap: 12, alignItems: "center" }}>
-              <strong>{o.total.toFixed(2)} €</strong>
-              <select
-                value={o.status}
-                disabled={o.status === "cancelled"}
-                onChange={(e) => setStatus(o._id, e.target.value)}
-              >
-                {STATUSES.map((s) => <option key={s} value={s}>{s}</option>)}
-              </select>
-            </div>
+      <section className="card">
+        <h2>Products</h2>
+        <form onSubmit={addProduct} style={{ marginBottom: 24 }}>
+          <div className="form-row">
+            <input placeholder="Title" value={form.title} onChange={(e) => setForm({ ...form, title: e.target.value })} required />
+            <input placeholder="Category" value={form.category} onChange={(e) => setForm({ ...form, category: e.target.value })} required />
+            <input placeholder="Price (€)" type="number" step="0.01" min="0" value={form.price} onChange={(e) => setForm({ ...form, price: e.target.value })} required />
+            <input placeholder="Stock" type="number" min="0" value={form.stock} onChange={(e) => setForm({ ...form, stock: e.target.value })} required />
           </div>
-        ))}
-      </section>
-
-      <section style={box}>
-        <h2>Produktet</h2>
-        <form onSubmit={addProduct} style={{ display: "flex", gap: 8, flexWrap: "wrap", marginBottom: 16 }}>
-          <input placeholder="Titulli" value={form.title} onChange={(e) => setForm({ ...form, title: e.target.value })} required />
-          <input placeholder="Përshkrimi" value={form.description} onChange={(e) => setForm({ ...form, description: e.target.value })} />
-          <input placeholder="Çmimi" type="number" step="0.01" min="0" value={form.price} onChange={(e) => setForm({ ...form, price: e.target.value })} required style={{ width: 90 }} />
-          <input placeholder="Stoku" type="number" min="0" value={form.stock} onChange={(e) => setForm({ ...form, stock: e.target.value })} required style={{ width: 80 }} />
-          <input placeholder="Kategoria" value={form.category} onChange={(e) => setForm({ ...form, category: e.target.value })} required />
-          <button type="submit">Shto</button>
+          <div className="form-row">
+            <input placeholder="Description" value={form.description} onChange={(e) => setForm({ ...form, description: e.target.value })} />
+            <input placeholder="Image URL (optional)" type="url" value={form.image} onChange={(e) => setForm({ ...form, image: e.target.value })} />
+            <button type="submit" className="btn btn-primary">Add product</button>
+          </div>
         </form>
-        {products.map((p) => (
-          <div key={p._id} style={{ display: "flex", justifyContent: "space-between", padding: "6px 0", borderBottom: "1px solid #e3e6ec" }}>
-            <span>{p.title} · {p.category} · {p.price.toFixed(2)} € · stok {p.stock}</span>
-            <button onClick={() => removeProduct(p._id)}>Fshi</button>
-          </div>
-        ))}
+
+        <div className="table-wrap">
+          <table className="table">
+            <thead>
+              <tr>
+                <th></th>
+                <th>Product</th>
+                <th>Price</th>
+                <th>Stock</th>
+                <th>Image URL</th>
+                <th></th>
+              </tr>
+            </thead>
+            <tbody>
+              {products.map((p) => (
+                <tr key={p._id}>
+                  <td style={{ width: 60 }}>
+                    <ProductThumb small title={p.title} category={p.category} image={p.images?.[0]} />
+                  </td>
+                  <td>
+                    <strong>{p.title}</strong>
+                    <div className="muted small">{p.category}</div>
+                  </td>
+                  <td>{p.price.toFixed(2)} €</td>
+                  <td>
+                    <input
+                      key={`${p._id}-${p.stock}`}
+                      className="cell-sm"
+                      type="number"
+                      min="0"
+                      defaultValue={p.stock}
+                      aria-label="Stock"
+                      onBlur={(e) => {
+                        const v = Number(e.target.value);
+                        if (v >= 0 && v !== p.stock) updateProduct(p._id, { stock: v });
+                      }}
+                    />
+                  </td>
+                  <td>
+                    <input
+                      key={`${p._id}-${p.images?.[0] ?? ""}`}
+                      className="cell-url"
+                      type="url"
+                      placeholder="https://..."
+                      defaultValue={p.images?.[0] ?? ""}
+                      aria-label="Image URL"
+                      onBlur={(e) => {
+                        const v = e.target.value.trim();
+                        if (v !== (p.images?.[0] ?? "")) updateProduct(p._id, { images: v ? [v] : [] });
+                      }}
+                    />
+                  </td>
+                  <td>
+                    <button className="btn btn-ghost" onClick={() => removeProduct(p._id)}>Delete</button>
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
       </section>
     </main>
   );

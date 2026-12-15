@@ -4,16 +4,18 @@ import { useState } from "react";
 import Link from "next/link";
 import { API_URL } from "@/lib/api";
 import { useAuth } from "@/lib/auth";
+import { useI18n } from "@/lib/i18n";
 
 export default function AddToCartButton({ productId, stock }: { productId: string; stock: number }) {
   const { token, loading } = useAuth();
+  const { t, te } = useI18n();
   const [message, setMessage] = useState("");
   const [ok, setOk] = useState(false);
   const [busy, setBusy] = useState(false);
 
   if (stock <= 0) return null;
   if (loading) return null;
-  if (!token) return <Link href="/login" className="btn btn-primary btn-lg">Hyr për të blerë</Link>;
+  if (!token) return <Link href="/login" className="btn btn-primary btn-lg">{t("cart.loginToBuy")}</Link>;
 
   async function add() {
     setBusy(true);
@@ -26,10 +28,10 @@ export default function AddToCartButton({ productId, stock }: { productId: strin
       });
       const data = await res.json();
       setOk(res.ok);
-      setMessage(res.ok ? "U shtua në shportë." : data.error ?? "Gabim");
+      setMessage(res.ok ? t("cart.added") : te(data.error));
     } catch {
       setOk(false);
-      setMessage("Nuk u lidh me serverin");
+      setMessage(t("err.server"));
     } finally {
       setBusy(false);
     }
@@ -38,11 +40,11 @@ export default function AddToCartButton({ productId, stock }: { productId: strin
   return (
     <div>
       <button className="btn btn-primary btn-lg" onClick={add} disabled={busy}>
-        {busy ? "Duke shtuar..." : "Shto në shportë"}
+        {busy ? t("cart.adding") : t("cart.add")}
       </button>
       {message &&
         (ok ? (
-          <p className="notice">{message} <Link href="/cart">Shiko shportën</Link></p>
+          <p className="notice">{message} <Link href="/cart">{t("cart.view")}</Link></p>
         ) : (
           <p className="alert" style={{ marginTop: 12 }}>{message}</p>
         ))}

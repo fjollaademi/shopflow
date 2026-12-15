@@ -55,10 +55,10 @@ router.get("/", async (req, res) => {
 
 router.get("/:id", async (req, res) => {
   if (!/^[a-f\d]{24}$/i.test(req.params.id)) {
-    return res.status(400).json({ error: "ID e pavlefshme" });
+    return res.status(400).json({ error: "Invalid ID" });
   }
   const product = await Product.findById(req.params.id);
-  if (!product) return res.status(404).json({ error: "Produkti nuk u gjet" });
+  if (!product) return res.status(404).json({ error: "Product not found" });
   res.json(product);
 });
 
@@ -79,13 +79,13 @@ router.put("/:id", requireAuth, requireRole("admin"), async (req, res) => {
   const product = await Product.findByIdAndUpdate(req.params.id, parsed.data, {
     new: true,
   });
-  if (!product) return res.status(404).json({ error: "Produkti nuk u gjet" });
+  if (!product) return res.status(404).json({ error: "Product not found" });
   res.json(product);
 });
 
 router.delete("/:id", requireAuth, requireRole("admin"), async (req, res) => {
   const product = await Product.findByIdAndDelete(req.params.id);
-  if (!product) return res.status(404).json({ error: "Produkti nuk u gjet" });
+  if (!product) return res.status(404).json({ error: "Product not found" });
   res.status(204).send();
 });
 

@@ -4,9 +4,11 @@ import { useState, FormEvent } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
 import { useAuth } from "@/lib/auth";
+import { useI18n } from "@/lib/i18n";
 
 export default function LoginPage() {
   const { login } = useAuth();
+  const { t, te } = useI18n();
   const router = useRouter();
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
@@ -21,7 +23,7 @@ export default function LoginPage() {
       await login(email, password);
       router.push("/products");
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Gabim");
+      setError(err instanceof TypeError ? t("err.server") : te(err instanceof Error ? err.message : undefined));
     } finally {
       setBusy(false);
     }
@@ -30,24 +32,24 @@ export default function LoginPage() {
   return (
     <main className="container">
       <div className="auth-card">
-        <h1>Hyr</h1>
-        <p className="muted">Hyr për të parë shportën dhe porositë e tua.</p>
+        <h1>{t("auth.login.title")}</h1>
+        <p className="muted">{t("auth.login.sub")}</p>
         <form onSubmit={onSubmit}>
           <div className="field">
-            <label htmlFor="email">Email</label>
+            <label htmlFor="email">{t("auth.email")}</label>
             <input id="email" type="email" value={email} onChange={(e) => setEmail(e.target.value)} required />
           </div>
           <div className="field">
-            <label htmlFor="password">Fjalëkalimi</label>
+            <label htmlFor="password">{t("auth.password")}</label>
             <input id="password" type="password" value={password} onChange={(e) => setPassword(e.target.value)} required />
           </div>
           {error && <p className="alert">{error}</p>}
           <button type="submit" className="btn btn-primary btn-block btn-lg" disabled={busy}>
-            {busy ? "Duke hyrë..." : "Hyr"}
+            {busy ? t("auth.loggingIn") : t("auth.login.title")}
           </button>
         </form>
         <p className="muted" style={{ marginTop: 20, marginBottom: 0 }}>
-          Nuk ke llogari? <Link href="/register">Regjistrohu</Link>
+          {t("auth.noAccount")} <Link href="/register">{t("nav.register")}</Link>
         </p>
       </div>
     </main>

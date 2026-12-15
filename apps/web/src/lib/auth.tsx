@@ -32,7 +32,7 @@ async function authRequest(path: string, body: object) {
   if (!res.ok) {
     const e = data.error;
     throw new Error(
-      typeof e === "string" ? e : "Të dhëna të pavlefshme (emri 2+, fjalëkalimi 8+ karaktere)"
+      typeof e === "string" ? e : "Invalid details"
     );
   }
   return data as { token: string; user: User };
